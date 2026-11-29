@@ -1,5 +1,7 @@
 package com.example.trivify.data.repositories
 
+import com.example.trivify.data.datasources.local.dao.MatchHistoryDao
+import com.example.trivify.data.datasources.local.entity.MatchHistoryEntity
 import com.example.trivify.data.datasources.remote.TriviaApi
 import com.example.trivify.data.datasources.remote.dto.AnswerRequestDto
 import com.example.trivify.data.datasources.remote.dto.AnswerResponseDto
@@ -9,9 +11,15 @@ import com.example.trivify.data.datasources.remote.dto.LeaderboardResponseDto
 import com.example.trivify.data.datasources.remote.dto.RoomStatusResponseDto
 import com.example.trivify.data.datasources.remote.dto.StartGameResponseDto
 import com.example.trivify.data.datasources.remote.dto.UsernameRequestDto
+import com.example.trivify.domain.models.MatchHistory
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-class TriviaRepositoryImpl @Inject constructor(private val api: TriviaApi) : TriviaRepository {
+class TriviaRepositoryImpl @Inject constructor(
+    private val api: TriviaApi,
+    private val dao: MatchHistoryDao
+) : TriviaRepository {
     override suspend fun createRoom(username: String): CreateRoomResponseDto {
         return api.createRoom(UsernameRequestDto(username))
     }
@@ -45,6 +53,30 @@ class TriviaRepositoryImpl @Inject constructor(private val api: TriviaApi) : Tri
 
     override suspend fun getLeaderboard(roomCode: String): LeaderboardResponseDto {
         return api.getLeaderboard(roomCode)
+    }
+
+    // Inside TriviaRepositoryImpl.kt
+    override suspend fun saveMatch(match: MatchHistory) {
+        dao.insertMatch(
+            MatchHistoryEntity(
+                roomCode = match.roomCode,
+                username = match.username,
+                score = match.score,
+                rank = match.rank,
+                totalPlayers = match.totalPlayers,
+                timestamp = match.timestamp
+            )
+        )
+    }
+
+    override fun getMatchHistory(): Flow<List<MatchHistory>> {
+        return dao.getAllMatches().map { list ->
+            list.map { it.toMatchHistory() }
+        }
+    }
+
+    override suspend fun clearMatchHistory() {
+        dao.clearHistory()
     }
 
 }

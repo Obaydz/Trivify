@@ -6,6 +6,8 @@ import com.example.trivify.data.datasources.remote.dto.JoinRoomResponseDto
 import com.example.trivify.data.datasources.remote.dto.LeaderboardResponseDto
 import com.example.trivify.data.datasources.remote.dto.RoomStatusResponseDto
 import com.example.trivify.data.datasources.remote.dto.StartGameResponseDto
+import com.example.trivify.domain.models.MatchHistory
+import kotlinx.coroutines.flow.Flow
 
 interface TriviaRepository {
     suspend fun createRoom(username: String): CreateRoomResponseDto
@@ -14,4 +16,7 @@ interface TriviaRepository {
     suspend fun startGame(roomCode: String, username: String): StartGameResponseDto
     suspend fun submitAnswer(roomCode: String, username: String, questionId: Int, selectedIndex: Int): AnswerResponseDto
     suspend fun getLeaderboard(roomCode: String): LeaderboardResponseDto
+    suspend fun saveMatch(match: MatchHistory)
+    fun getMatchHistory(): Flow<List<MatchHistory>>
+    suspend fun clearMatchHistory()
 }
