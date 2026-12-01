@@ -5,10 +5,12 @@ import com.example.trivify.data.datasources.local.entity.MatchHistoryEntity
 import com.example.trivify.data.datasources.remote.TriviaApi
 import com.example.trivify.data.datasources.remote.dto.AnswerRequestDto
 import com.example.trivify.data.datasources.remote.dto.AnswerResponseDto
+import com.example.trivify.data.datasources.remote.dto.ChatMessageDto
 import com.example.trivify.data.datasources.remote.dto.CreateRoomResponseDto
 import com.example.trivify.data.datasources.remote.dto.JoinRoomResponseDto
 import com.example.trivify.data.datasources.remote.dto.LeaderboardResponseDto
 import com.example.trivify.data.datasources.remote.dto.RoomStatusResponseDto
+import com.example.trivify.data.datasources.remote.dto.SendChatRequestDto
 import com.example.trivify.data.datasources.remote.dto.StartGameResponseDto
 import com.example.trivify.data.datasources.remote.dto.UsernameRequestDto
 import com.example.trivify.domain.models.MatchHistory
@@ -77,6 +79,14 @@ class TriviaRepositoryImpl @Inject constructor(
 
     override suspend fun clearMatchHistory() {
         dao.clearHistory()
+    }
+
+    override suspend fun sendChatMessage(
+        roomCode: String,
+        username: String,
+        message: String
+    ): ChatMessageDto {
+        return api.sendChatMessage(roomCode, SendChatRequestDto(username, message))
     }
 
 }

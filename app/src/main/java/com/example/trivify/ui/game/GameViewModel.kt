@@ -40,7 +40,7 @@ class GameViewModel @Inject constructor(
     val uiEvent = _uiEvent.receiveAsFlow()
 
     private var timerJob: Job? = null
-    private var transitionJob: Job? = null
+    private var syncJob: Job? = null
 
     init {
         loadRoomQuestions()
@@ -69,7 +69,9 @@ class GameViewModel @Inject constructor(
                                     questions = roomStatus.questions,
                                     score = userScore,
                                     isLoading = false,
-                                    currentQuestionIndex = 0
+                                    currentQuestionIndex = roomStatus.currentQuestionIndex,
+                                    answeredCount = roomStatus.answeredCount,
+                                    totalPlayers = roomStatus.totalPlayers
                                 )
                             }
 
@@ -103,6 +105,8 @@ class GameViewModel @Inject constructor(
                 timeRemainingSeconds = 30,
                 isTimeUp = false,
                 isAnswerLocked = false,
+                isWaitingForOthers = false,
+                answeredCount = 0,
                 selectedOptionIndex = null,
                 correctOptionIndex = null
             )
@@ -113,7 +117,7 @@ class GameViewModel @Inject constructor(
                 _state.update { it.copy(timeRemainingSeconds = sec) }
                 delay(1000L)
             }
-            // Timer expired
+            // Timer expired — lock UI and submit -1 so the room doesn't wait forever
             _state.update {
                 it.copy(
                     timeRemainingSeconds = 0,
@@ -121,13 +125,13 @@ class GameViewModel @Inject constructor(
                     isAnswerLocked = true
                 )
             }
-            onTimeExpired()
+            submitAnswer(selectedIndex = -1)
         }
     }
 
     fun selectOption(index: Int) {
         val currentState = _state.value
-        if (currentState.isAnswerLocked || currentState.isLoading || currentState.isTimeUp) {
+        if (currentState.isAnswerLocked || currentState.isLoading || currentState.isTimeUp || currentState.isWaitingForOthers) {
             return
         }
 
@@ -140,14 +144,20 @@ class GameViewModel @Inject constructor(
             )
         }
 
-        val question = currentState.currentQuestion ?: return
+        // 2. Submit answer to Vercel
+        submitAnswer(selectedIndex = index)
+    }
 
-        // 2. Submit answer via UseCase
+    private fun submitAnswer(selectedIndex: Int) {
+        val currentState = _state.value
+        val question = currentState.currentQuestion ?: return
+        val expectedIndex = currentState.currentQuestionIndex
+
         viewModelScope.launch {
-            submitAnswerUseCase(roomCode, username, question.id, index).collect { result ->
+            submitAnswerUseCase(roomCode, username, question.id, selectedIndex).collect { result ->
                 when (result) {
                     is Resource.Loading -> {
-                        // Keep buttons locked
+                        // Keep buttons locked while submitting
                     }
                     is Resource.Success -> {
                         result.data?.let { answerResult ->
@@ -158,43 +168,81 @@ class GameViewModel @Inject constructor(
                                 )
                             }
                         }
-                        scheduleNextQuestion(delayMs = 1800L)
+                        waitAfterFeedback(expectedIndex)
                     }
                     is Resource.Error -> {
                         val error = result.message ?: "Failed to submit answer"
                         _uiEvent.send(GameUiEvent.ShowSnackbar(error))
-                        scheduleNextQuestion(delayMs = 1800L)
+
+                        if (!_state.value.isTimeUp) {
+                            // Let the player retry tapping if a quick network blip happened
+                            _state.update {
+                                it.copy(
+                                    isAnswerLocked = false,
+                                    selectedOptionIndex = null
+                                )
+                            }
+                        } else {
+                            waitAfterFeedback(expectedIndex)
+                        }
                     }
                 }
             }
         }
     }
 
-    private fun onTimeExpired() {
-        scheduleNextQuestion(delayMs = 1800L)
-    }
+    private fun waitAfterFeedback(expectedIndex: Int) {
+        syncJob?.cancel()
+        syncJob = viewModelScope.launch {
+            // Let the player see the green/red answer highlight first
+            delay(1500L)
+            _state.update { it.copy(isWaitingForOthers = true) }
 
-    private fun scheduleNextQuestion(delayMs: Long) {
-        transitionJob?.cancel()
-        transitionJob = viewModelScope.launch {
-            delay(delayMs)
-            advanceToNextQuestion()
-        }
-    }
+            var waiting = true
+            while (waiting) {
+                getRoomStatusUseCase(roomCode).collect { resource ->
+                    if (resource is Resource.Success) {
+                        val roomStatus = resource.data ?: return@collect
 
-    private fun advanceToNextQuestion() {
-        val currentState = _state.value
-        val nextIndex = currentState.currentQuestionIndex + 1
+                        if (roomStatus.status == "FINISHED" ||
+                            roomStatus.currentQuestionIndex >= _state.value.questions.size
+                        ) {
+                            waiting = false
+                            timerJob?.cancel()
+                            _state.update {
+                                it.copy(
+                                    isWaitingForOthers = false,
+                                    isFinished = true
+                                )
+                            }
+                            _uiEvent.send(GameUiEvent.NavigateToLeaderboard(roomCode, username))
+                        } else if (roomStatus.currentQuestionIndex > expectedIndex) {
+                            // Everyone answered! Move all phones to the next question together
+                            waiting = false
+                            _state.update {
+                                it.copy(
+                                    currentQuestionIndex = roomStatus.currentQuestionIndex,
+                                    isWaitingForOthers = false,
+                                    answeredCount = 0,
+                                    totalPlayers = roomStatus.totalPlayers
+                                )
+                            }
+                            startTimer()
+                        } else {
+                            // Still waiting on other players — update the live counter
+                            _state.update {
+                                it.copy(
+                                    answeredCount = roomStatus.answeredCount,
+                                    totalPlayers = roomStatus.totalPlayers
+                                )
+                            }
+                        }
+                    }
+                }
 
-        if (nextIndex < currentState.questions.size) {
-            _state.update { it.copy(currentQuestionIndex = nextIndex) }
-            startTimer()
-        } else {
-            // All questions finished, navigate to leaderboard
-            _state.update { it.copy(isFinished = true) }
-            timerJob?.cancel()
-            viewModelScope.launch {
-                _uiEvent.send(GameUiEvent.NavigateToLeaderboard(roomCode, username))
+                if (waiting) {
+                    delay(1000L) // Poll every 1 second until everyone finishes
+                }
             }
         }
     }
@@ -202,6 +250,6 @@ class GameViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
-        transitionJob?.cancel()
+        syncJob?.cancel()
     }
 }

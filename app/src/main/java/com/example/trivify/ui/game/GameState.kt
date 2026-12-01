@@ -15,7 +15,10 @@ data class GameState(
     val isTimeUp: Boolean = false,
     val isLoading: Boolean = true,
     val isFinished: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isWaitingForOthers: Boolean = false,
+    val answeredCount: Int = 0,
+    val totalPlayers: Int = 1
 ) {
     val currentQuestion: Question?
         get() = questions.getOrNull(currentQuestionIndex)

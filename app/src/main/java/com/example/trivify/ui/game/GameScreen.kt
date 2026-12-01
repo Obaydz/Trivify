@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +62,6 @@ import com.example.trivify.ui.theme.GoldMedal
 import com.example.trivify.ui.theme.PrimaryPurple
 import com.example.trivify.ui.theme.PrimaryPurpleLight
 import com.example.trivify.ui.theme.SurfaceNavy
-import com.example.trivify.ui.theme.TextMuted
 import com.example.trivify.ui.theme.TextPrimary
 import com.example.trivify.ui.theme.TextSecondary
 import com.example.trivify.ui.theme.WarningAmber
@@ -316,6 +314,47 @@ fun GameScreen(
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                // Waiting for other players banner
+                AnimatedVisibility(
+                    visible = state.isWaitingForOthers,
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = AccentCyan.copy(alpha = 0.12f),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            AccentCyan.copy(alpha = 0.5f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = AccentCyan,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "Waiting for other players (${state.answeredCount}/${state.totalPlayers})...",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            )
+                        }
+                    }
                 }
             }
         }

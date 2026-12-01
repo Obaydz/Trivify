@@ -2,10 +2,12 @@ package com.example.trivify.data.datasources.remote
 
 import com.example.trivify.data.datasources.remote.dto.AnswerRequestDto
 import com.example.trivify.data.datasources.remote.dto.AnswerResponseDto
+import com.example.trivify.data.datasources.remote.dto.ChatMessageDto
 import com.example.trivify.data.datasources.remote.dto.CreateRoomResponseDto
 import com.example.trivify.data.datasources.remote.dto.JoinRoomResponseDto
 import com.example.trivify.data.datasources.remote.dto.LeaderboardResponseDto
 import com.example.trivify.data.datasources.remote.dto.RoomStatusResponseDto
+import com.example.trivify.data.datasources.remote.dto.SendChatRequestDto
 import com.example.trivify.data.datasources.remote.dto.StartGameResponseDto
 import com.example.trivify.data.datasources.remote.dto.UsernameRequestDto
 import retrofit2.http.Body
@@ -47,4 +49,10 @@ interface TriviaApi {
     suspend fun getLeaderboard(
         @Path("code") code: String
     ): LeaderboardResponseDto
+
+    @POST("rooms/{roomCode}/chat")
+    suspend fun sendChatMessage(
+        @Path("roomCode") roomCode: String,
+        @Body request: SendChatRequestDto
+    ): ChatMessageDto
 }

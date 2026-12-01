@@ -1,5 +1,6 @@
 package com.example.trivify.ui.lobby
 
+import com.example.trivify.data.datasources.remote.dto.ChatMessageDto
 import com.example.trivify.domain.models.Player
 
 data class LobbyState(
@@ -9,7 +10,10 @@ data class LobbyState(
     val players: List<Player> = emptyList(),
     val isLoading: Boolean = false,
     val isStartingGame: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val messages: List<ChatMessageDto> = emptyList(),
+    val chatInput: String = "",
+    val isSendingMessage: Boolean = false
 )
 
 sealed interface LobbyUiEvent {

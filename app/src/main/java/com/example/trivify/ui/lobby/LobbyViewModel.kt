@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trivify.common.Resource
 import com.example.trivify.domain.usecases.GetRoomStatusUseCase
+import com.example.trivify.domain.usecases.SendChatMessageUseCase
 import com.example.trivify.domain.usecases.StartGameUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -23,6 +24,7 @@ import javax.inject.Inject
 class LobbyViewModel @Inject constructor(
     private val getRoomStatusUseCase: GetRoomStatusUseCase,
     private val startGameUseCase: StartGameUseCase,
+    private val sendChatMessageUseCase: SendChatMessageUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -65,6 +67,7 @@ class LobbyViewModel @Inject constructor(
                                 _state.update {
                                     it.copy(
                                         players = roomStatus.players,
+                                        messages = roomStatus.messages,
                                         isLoading = false
                                     )
                                 }
@@ -76,7 +79,6 @@ class LobbyViewModel @Inject constructor(
                             }
                         }
                         is Resource.Error -> {
-                            // Keep silent during polling to avoid jittering the UI, unless players list is empty
                             if (_state.value.players.isEmpty()) {
                                 _state.update { it.copy(isLoading = false, errorMessage = resource.message) }
                             }
@@ -114,6 +116,41 @@ class LobbyViewModel @Inject constructor(
                         val message = result.message ?: "Failed to start the game"
                         _state.update { it.copy(isStartingGame = false, errorMessage = message) }
                         _uiEvent.send(LobbyUiEvent.ShowSnackbar(message))
+                    }
+                }
+            }
+        }
+    }
+
+    fun onChatInputChanged(text: String) {
+        _state.update { it.copy(chatInput = text.take(150)) }
+    }
+
+    fun sendMessage() {
+        val text = _state.value.chatInput.trim()
+        if (text.isBlank() || _state.value.isSendingMessage) return
+
+        _state.update { it.copy(chatInput = "", isSendingMessage = true) }
+
+        viewModelScope.launch {
+            sendChatMessageUseCase(roomCode, username, text).collect { result ->
+                when (result) {
+                    is Resource.Loading -> Unit
+                    is Resource.Success -> {
+                        result.data?.let { sentMsg ->
+                            _state.update { current ->
+                                val updated = if (current.messages.any { it.id == sentMsg.id }) {
+                                    current.messages
+                                } else {
+                                    current.messages + sentMsg
+                                }
+                                current.copy(messages = updated, isSendingMessage = false)
+                            }
+                        } ?: _state.update { it.copy(isSendingMessage = false) }
+                    }
+                    is Resource.Error -> {
+                        _state.update { it.copy(isSendingMessage = false) }
+                        _uiEvent.send(LobbyUiEvent.ShowSnackbar(result.message ?: "Failed to send message"))
                     }
                 }
             }

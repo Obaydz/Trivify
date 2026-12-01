@@ -1,6 +1,7 @@
 package com.example.trivify.data.repositories
 
 import com.example.trivify.data.datasources.remote.dto.AnswerResponseDto
+import com.example.trivify.data.datasources.remote.dto.ChatMessageDto
 import com.example.trivify.data.datasources.remote.dto.CreateRoomResponseDto
 import com.example.trivify.data.datasources.remote.dto.JoinRoomResponseDto
 import com.example.trivify.data.datasources.remote.dto.LeaderboardResponseDto
@@ -19,4 +20,5 @@ interface TriviaRepository {
     suspend fun saveMatch(match: MatchHistory)
     fun getMatchHistory(): Flow<List<MatchHistory>>
     suspend fun clearMatchHistory()
+    suspend fun sendChatMessage(roomCode: String, username: String, message: String): ChatMessageDto
 }

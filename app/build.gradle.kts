@@ -40,6 +40,14 @@ android {
     buildFeatures {
         compose = true
     }
+    applicationVariants.all {
+        if (buildType.name == "release") {
+            outputs.all {
+                (this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl)
+                    ?.outputFileName = "Trivify.apk"
+            }
+        }
+    }
 }
 
 val roomVersion = "2.8.5"
