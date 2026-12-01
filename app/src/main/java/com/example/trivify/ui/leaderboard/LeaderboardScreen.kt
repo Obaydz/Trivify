@@ -1,5 +1,6 @@
 package com.example.trivify.ui.leaderboard
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
@@ -31,6 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -61,13 +63,13 @@ import com.example.trivify.ui.theme.PrimaryPurple
 import com.example.trivify.ui.theme.PrimaryPurpleLight
 import com.example.trivify.ui.theme.SilverMedal
 import com.example.trivify.ui.theme.SurfaceNavy
-import com.example.trivify.ui.theme.TextMuted
 import com.example.trivify.ui.theme.TextPrimary
 import com.example.trivify.ui.theme.TextSecondary
 
 @Composable
 fun LeaderboardScreen(
     viewModel: LeaderboardViewModel,
+    onNavigateToLobby: () -> Unit,
     onNavigateToHome: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -175,7 +177,7 @@ fun LeaderboardScreen(
                         .weight(1f),
                     colors = CardDefaults.cardColors(containerColor = CardBackground),
                     shape = RoundedCornerShape(20.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                    border = BorderStroke(1.dp, CardBorder)
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -192,14 +194,14 @@ fun LeaderboardScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // "Back to Home" Primary Button
+            // "Back to Lobby" Primary Button (Play Again in Same Room)
             Button(
-                onClick = { viewModel.onBackToHomeClicked() },
+                onClick = onNavigateToLobby,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp),
+                    .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PrimaryPurple,
@@ -207,15 +209,41 @@ fun LeaderboardScreen(
                 )
             ) {
                 Icon(
-                    imageVector = Icons.Default.Home,
+                    imageVector = Icons.Default.PlayArrow,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Back to Home",
+                    text = "Back to Lobby",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // "Back to Home" Secondary Button
+            OutlinedButton(
+                onClick = { viewModel.onBackToHomeClicked() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Home,
+                    contentDescription = null,
+                    tint = TextPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Back to Main Screen",
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary,
+                    fontSize = 15.sp
                 )
             }
         }
@@ -235,7 +263,6 @@ private fun PodiumView(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.Bottom
     ) {
-        // 2nd Place (Silver)
         if (secondPlace != null) {
             PodiumColumn(
                 player = secondPlace,
@@ -250,7 +277,6 @@ private fun PodiumView(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // 1st Place (Gold, Tallest)
         if (firstPlace != null) {
             PodiumColumn(
                 player = firstPlace,
@@ -263,7 +289,6 @@ private fun PodiumView(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // 3rd Place (Bronze)
         if (thirdPlace != null) {
             PodiumColumn(
                 player = thirdPlace,
@@ -290,7 +315,6 @@ private fun PodiumColumn(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Medal icon & crown
         Box(
             modifier = Modifier
                 .size(44.dp)
@@ -330,14 +354,13 @@ private fun PodiumColumn(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Podium Block
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height),
             shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
             color = SurfaceNavy,
-            border = androidx.compose.foundation.BorderStroke(1.dp, medalColor.copy(alpha = 0.6f))
+            border = BorderStroke(1.dp, medalColor.copy(alpha = 0.6f))
         ) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -371,7 +394,7 @@ private fun LeaderboardRowItem(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = SurfaceNavy,
-        border = androidx.compose.foundation.BorderStroke(
+        border = BorderStroke(
             width = if (rank <= 3) 1.5.dp else 1.dp,
             color = if (rank <= 3) rankBadgeColor.copy(alpha = 0.5f) else CardBorder
         )
@@ -384,7 +407,6 @@ private fun LeaderboardRowItem(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Rank Number Chip
                 Box(
                     modifier = Modifier
                         .size(32.dp)
@@ -418,7 +440,7 @@ private fun LeaderboardRowItem(
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = PrimaryPurple.copy(alpha = 0.15f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryPurpleLight.copy(alpha = 0.3f))
+                border = BorderStroke(1.dp, PrimaryPurpleLight.copy(alpha = 0.3f))
             ) {
                 Text(
                     text = "${player.score} pts",

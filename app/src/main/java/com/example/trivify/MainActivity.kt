@@ -111,10 +111,22 @@ fun TrivifyNavigation() {
                 navArgument("roomCode") { type = NavType.StringType },
                 navArgument("username") { type = NavType.StringType }
             )
-        ) {
+        ) { backStackEntry ->
+            val roomCode = backStackEntry.arguments?.getString("roomCode") ?: ""
+            val username = backStackEntry.arguments?.getString("username") ?: ""
             val leaderboardViewModel: LeaderboardViewModel = hiltViewModel()
+
             LeaderboardScreen(
                 viewModel = leaderboardViewModel,
+                onNavigateToLobby = {
+                    navController.navigate(
+                        Screen.LobbyScreen.createRoute(roomCode, username, false)
+                    ) {
+                        popUpTo(Screen.HomeScreen.route) {
+                            inclusive = false
+                        }
+                    }
+                },
                 onNavigateToHome = {
                     navController.navigate(Screen.HomeScreen.route) {
                         popUpTo(0) {

@@ -30,7 +30,7 @@ class LobbyViewModel @Inject constructor(
 
     private val roomCode: String = savedStateHandle.get<String>("roomCode") ?: ""
     private val username: String = savedStateHandle.get<String>("username") ?: ""
-    private val isHost: Boolean = when (val value = savedStateHandle.get<Any>("isHost")) {
+    private val initialIsHost: Boolean = when (val value = savedStateHandle.get<Any>("isHost")) {
         is Boolean -> value
         is String -> value.toBoolean()
         else -> false
@@ -40,7 +40,7 @@ class LobbyViewModel @Inject constructor(
         LobbyState(
             roomCode = roomCode,
             username = username,
-            isHost = isHost
+            isHost = initialIsHost
         )
     )
     val state: StateFlow<LobbyState> = _state.asStateFlow()
@@ -64,13 +64,18 @@ class LobbyViewModel @Inject constructor(
                     when (resource) {
                         is Resource.Success -> {
                             resource.data?.let { roomStatus ->
+                                val isActualHost = roomStatus.players.firstOrNull()
+                                    ?.username.equals(username, ignoreCase = true)
+
                                 _state.update {
                                     it.copy(
                                         players = roomStatus.players,
                                         messages = roomStatus.messages,
+                                        isHost = it.isHost || isActualHost,
                                         isLoading = false
                                     )
                                 }
+
                                 if (roomStatus.status.equals("PLAYING", ignoreCase = true) && !hasNavigated) {
                                     hasNavigated = true
                                     stopPolling()
@@ -96,7 +101,7 @@ class LobbyViewModel @Inject constructor(
     }
 
     fun startGame() {
-        if (!isHost || _state.value.isStartingGame || hasNavigated) return
+        if (!_state.value.isHost || _state.value.isStartingGame || hasNavigated) return
 
         viewModelScope.launch {
             startGameUseCase(roomCode, username).collect { result ->
